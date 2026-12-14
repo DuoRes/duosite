@@ -53,6 +53,7 @@ jobs:
             unset NEXT_PUBLIC_ANALYTICS_URL
           fi
           npm run build
+          cp CNAME out/CNAME
           test -f out/index.html
           test -f out/privacy/index.html
           test -f out/CNAME
