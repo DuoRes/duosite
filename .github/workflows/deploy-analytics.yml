@@ -26,19 +26,42 @@ jobs:
         working-directory: analytics
         run: |
           set -euo pipefail
-          npm install --no-save --package-lock=false wrangler@4
+          node --check collector.mjs
+          node --check dashboard.mjs
           if [ -z "$D1_DATABASE_ID" ]; then
-            npx wrangler d1 list --json > /tmp/d1-list.json
+            npx --yes wrangler@4 d1 list --json > /tmp/d1-list.json
             D1_DATABASE_ID=$(node -e 'const x=require("/tmp/d1-list.json");console.log(x.find(d=>d.name==="duosite-analytics")?.uuid||"")')
           fi
           if [ -z "$D1_DATABASE_ID" ]; then
-            npx wrangler d1 create duosite-analytics
-            npx wrangler d1 list --json > /tmp/d1-list.json
+            npx --yes wrangler@4 d1 create duosite-analytics
+            npx --yes wrangler@4 d1 list --json > /tmp/d1-list.json
             D1_DATABASE_ID=$(node -e 'const x=require("/tmp/d1-list.json");console.log(x.find(d=>d.name==="duosite-analytics")?.uuid||"")')
           fi
           test -n "$D1_DATABASE_ID"
+          npx --yes wrangler@4 d1 list --json > /tmp/d1-list.json
           export D1_DATABASE_ID
-          node --input-type=module -e 'import fs from "node:fs";for(const [name,main] of [["duosite-collector","collector.mjs"],["duosite-analytics","dashboard.mjs"]]){const c={name,main,compatibility_date:"2026-01-01",workers_dev:true,d1_databases:[{binding:"DB",database_name:"duosite-analytics",database_id:process.env.D1_DATABASE_ID}]};if(main==="collector.mjs")c.triggers={crons:[]};fs.writeFileSync(main+".generated.json",JSON.stringify(c));}'
-          npx wrangler d1 execute duosite-analytics --remote --file schema.sql --config collector.mjs.generated.json
-          npx wrangler deploy --config collector.mjs.generated.json
-          npx wrangler deploy --config dashboard.mjs.generated.json
+          node -e 'const x=require("/tmp/d1-list.json");if(!x.some(d=>d.name==="duosite-analytics"&&d.uuid===process.env.D1_DATABASE_ID)||x.some(d=>d.name==="duosite-analytics-preview"&&d.uuid===process.env.D1_DATABASE_ID))throw Error("Unsafe production DB binding")'
+          node --input-type=module -e 'import fs from "node:fs";for(const [name,main] of [["duosite-collector","collector.mjs"],["duosite-analytics","dashboard.mjs"]]){const c={name,main,compatibility_date:"2026-01-01",workers_dev:true,preview_urls:false,d1_databases:[{binding:"DB",database_name:"duosite-analytics",database_id:process.env.D1_DATABASE_ID}]};if(main==="collector.mjs")c.triggers={crons:[]};fs.writeFileSync(main+".generated.json",JSON.stringify(c));}'
+          npx --yes wrangler@4 d1 execute duosite-analytics --remote --file schema.sql --config collector.mjs.generated.json
+          npx --yes wrangler@4 deploy --config collector.mjs.generated.json
+          npx --yes wrangler@4 deploy --config dashboard.mjs.generated.json
+
+      - name: Verify production backend (no test data written)
+        run: |
+          set -euo pipefail
+          sub=$(curl --fail --silent --show-error "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq -er '.result.subdomain')
+          [[ "$sub" =~ ^[a-z0-9-]+$ ]]
+          collector="https://duosite-collector.$sub.workers.dev"
+          dashboard="https://duosite-analytics.$sub.workers.dev"
+          curl --retry 3 --retry-all-errors --fail --silent --show-error "$collector/health" | jq -e '.ok==true'
+          curl --retry 3 --retry-all-errors --fail --silent --show-error -H "Origin: https://mingduozhao.com" "$collector/config" | jq -e '.click != null'
+          code=$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$dashboard/")
+          test "$code" = 401
+          {
+            echo "## Production analytics"
+            echo "- Collector: $collector"
+            echo "- Dashboard: $dashboard"
+            echo "- Database: duosite-analytics"
+            echo "- Unauthenticated dashboard access correctly denied (401)."
+            echo "- ADMIN_PASSWORD can be configured later in Cloudflare Worker secrets."
+          } >> "$GITHUB_STEP_SUMMARY"
