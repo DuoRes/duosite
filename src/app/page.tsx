@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PasswordProtection from "@/components/PasswordProtection";
 import Navigation from "@/components/Navigation";
 // import TopPopup from "@/components/TopPopup";
 // import { usePopup } from "@/components/TopPopupProvider";
@@ -119,7 +118,7 @@ export default function Home() {
 
   return (
     <>
-    {/* <PasswordProtection> */}
+
       <Navigation />
       <div
         className="min-h-screen bg-white scroll-smooth"
@@ -199,7 +198,7 @@ export default function Home() {
           </header>
         ) : (
           // DESKTOP: Keep the original complex transformation
-          <section
+          <section data-section="home"
             className={`fixed inset-0 transition-all duration-1000 ease-out z-10 ${
               isScrolled
                 ? "w-64 sm:w-72 lg:w-80 xl:w-96 border-r border-gray-200"
@@ -338,7 +337,7 @@ Please contact <a href="mailto:mzhao.collab@gmail.com">mzhao.collab [at] gmail [
                               // Special behavior for CV
                               <button
                                 key={item.href}
-                                onClick={() =>
+                                data-track="cv_click" onClick={() =>
                                   window.open(
                                     "https://drive.google.com/file/d/1pH_bCencAsriJI9ztSAAFlsbuOqLZVuj/view?usp=drive_link",
                                     "_blank"
@@ -360,7 +359,7 @@ Please contact <a href="mailto:mzhao.collab@gmail.com">mzhao.collab [at] gmail [
                               // Default behavior for all other items
                               <button
                                   key={item.href}
-                                  onClick={() => scrollToSection(item.id)}
+                                  data-track="navigation_click" data-target={item.id} onClick={() => scrollToSection(item.id)}
                                   className="group flex items-center justify-between py-3 px-4 -mx-4 rounded-xl hover:bg-white/50 transition-all duration-300 touch-manipulation w-full text-left"
                                 >
                                   <div className="flex items-center space-x-4">
@@ -438,7 +437,7 @@ Please contact <a href="mailto:mzhao.collab@gmail.com">mzhao.collab [at] gmail [
                         item.id === "cv" ? (
                           <button
                             key={item.id}
-                            onClick={() => window.open(
+                            data-track="cv_click" onClick={() => window.open(
                               "https://drive.google.com/file/d/1pH_bCencAsriJI9ztSAAFlsbuOqLZVuj/view?usp=drive_link",
                               "_blank"
                             )}
@@ -473,7 +472,7 @@ Please contact <a href="mailto:mzhao.collab@gmail.com">mzhao.collab [at] gmail [
                         ):(
                           <button
                             key={item.id}
-                            onClick={() => scrollToSection(item.id)}
+                            data-track="navigation_click" data-target={item.id} onClick={() => scrollToSection(item.id)}
                             className={`group flex items-center justify-between w-full px-3 py-0.5 rounded-lg transition-all duration-300 text-left ${
                               activeSection === item.id
                                 ? "bg-primary-50 border-l-4 border-primary-500 text-primary-700 shadow-sm pl-2"
@@ -585,7 +584,7 @@ Please contact <a href="mailto:mzhao.collab@gmail.com">mzhao.collab [at] gmail [
                   {navItems.map((item) => item.id=='cv' ? (
                     <button
                       key={item.href}
-                      onClick={() => window.open("https://drive.google.com/file/d/1pH_bCencAsriJI9ztSAAFlsbuOqLZVuj/view?usp=drive_link","_blank")}
+                      data-track="cv_click" onClick={() => window.open("https://drive.google.com/file/d/1pH_bCencAsriJI9ztSAAFlsbuOqLZVuj/view?usp=drive_link","_blank")}
                       className="flex items-center justify-between w-full py-3 px-4 bg-white/40 hover:bg-white/60 rounded-lg transition-all duration-300 touch-manipulation"
                     >
                       <div className="flex items-center space-x-3">
@@ -613,7 +612,7 @@ Please contact <a href="mailto:mzhao.collab@gmail.com">mzhao.collab [at] gmail [
                   ): (
                     <button
                       key={item.href}
-                      onClick={() => scrollToSection(item.id)}
+                      data-track="navigation_click" data-target={item.id} onClick={() => scrollToSection(item.id)}
                       className="flex items-center justify-between w-full py-3 px-4 bg-white/40 hover:bg-white/60 rounded-lg transition-all duration-300 touch-manipulation"
                     >
                       <div className="flex items-center space-x-3">
@@ -793,7 +792,7 @@ Please contact <a href="mailto:mzhao.collab@gmail.com">mzhao.collab [at] gmail [
 
           {/* Job Market Paper Section - Responsive */}
           <section
-            id="job-market-paper"
+            id="job-market-paper" data-paper="job-market-paper"
             className="flex items-center justify-center bg-gray-50 overflow-hidden"
           >
             <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12 h-full flex flex-col justify-center">
@@ -870,7 +869,7 @@ Please contact <a href="mailto:mzhao.collab@gmail.com">mzhao.collab [at] gmail [
 
                 <div className="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
                   {/* Working Papers Overview */}
-                  <div className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
+                  <div data-paper="game-against-ai" className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
                     <h3 className="text-lg sm:text-xl lg:text-2xl font-serif font-light text-gray-900 mb-3 sm:mb-4">
                       Game Against AI
                       [<a 
@@ -908,7 +907,7 @@ stance weights that adjust for endogenous domain shifts, enabling firms to learn
                 </div>
                   </div>
 
-                <div className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
+                <div data-paper="identity-bias" className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
                     <h3 className="text-lg sm:text-xl lg:text-2xl font-serif font-light text-gray-900 mb-3 sm:mb-4">
                       Identity-Based Bias, Algorithm Bias, and Self-Censorship in Online Reviews
                     </h3>
@@ -945,7 +944,7 @@ stance weights that adjust for endogenous domain shifts, enabling firms to learn
                 </div>
                   </div>
 
-                 <div className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
+                 <div data-paper="beyond-likes" className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
                     <h3 className="text-lg sm:text-xl lg:text-2xl font-serif font-light text-gray-900 mb-3 sm:mb-4">
                       Beyond Likes: Complementing Popularity Signals with LLM-Generated Normative Feedback
                       [<a 
@@ -985,7 +984,7 @@ However, they can unintentionally elevate content that is less inclusive and may
                 </div>
                   </div>
 
-                <div className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
+                <div data-paper="airwaves" className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
                     <h3 className="text-lg sm:text-xl lg:text-2xl font-serif font-light text-gray-900 mb-3 sm:mb-4">
                       When the Airwaves Narrow: Radio Ownership Concentration and Local Elections
                       [<a 
@@ -1021,7 +1020,7 @@ the most qualified candidates.
                 </div>
                   </div>
 
-                <div className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
+                <div data-paper="fake-reviews" className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
                     <h3 className="text-lg sm:text-xl lg:text-2xl font-serif font-light text-gray-900 mb-3 sm:mb-4">
                       Unmasking the Deception: The Interplay between Fake Reviews, Ratings Discrepancy, and Consumer Demand
                       [<a 
@@ -1063,7 +1062,7 @@ the most qualified candidates.
                   </div>
 
 
-                <div className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
+                <div data-paper="political-influencers" className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
                     <h3 className="text-lg sm:text-xl lg:text-2xl font-serif font-light text-gray-900 mb-3 sm:mb-4">
                       From Fame to Office: Electoral Advantage of Political Influencers
                     </h3>
@@ -1130,7 +1129,7 @@ the most qualified candidates.
 
                 <div className="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
                   {/* Publish Papers Overview */}
-                  <div className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
+                  <div data-paper="longitudinal-tmle" className="bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl p-4 sm:p-6 shadow-lg">
                     <h3 className="text-lg sm:text-xl lg:text-2xl font-serif font-light text-gray-900 mb-3 sm:mb-4">
                       Longitudinal Targeted Minimum Loss-based Estimation with Temporal-Difference Heterogeneous Transformer
                        [<a 
@@ -1461,7 +1460,7 @@ the most qualified candidates.
           </section>
         </div>
       </div>
-    {/* </PasswordProtection> */}
+
     </>
   );
 }

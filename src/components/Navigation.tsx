@@ -124,7 +124,7 @@ const Navigation = () => {
             {/* Logo */}
             <div className="flex items-center">
               <button
-                onClick={() => scrollToSection("home")}
+                data-track="navigation_click" data-target="home" onClick={() => scrollToSection("home")}
                 className={`text-xl sm:text-2xl font-bold text-gray-900 hover:text-primary-600 transition-colors ${
                   isMobile && !scrolled
                     ? "opacity-0 pointer-events-none"
@@ -141,7 +141,7 @@ const Navigation = () => {
                 {navItems.map((item) => (
                   <button
                     key={item.id}
-                    onClick={() => scrollToSection(item.id)}
+                    data-track="navigation_click" data-target={item.id} onClick={() => scrollToSection(item.id)}
                     className={`text-sm font-medium transition-colors duration-200 px-3 py-2 rounded-lg ${
                       activeSection === item.id
                         ? "text-primary-600 bg-primary-50"
@@ -256,7 +256,7 @@ const Navigation = () => {
                   {navItems.map((item, index) => (
                     <button
                       key={item.id}
-                      onClick={() => scrollToSection(item.id)}
+                      data-track="navigation_click" data-target={item.id} onClick={() => scrollToSection(item.id)}
                       className={`flex items-center justify-between w-full px-4 py-4 text-left rounded-xl transition-all duration-200 ${
                         activeSection === item.id
                           ? "bg-primary-50 text-primary-700 shadow-sm"

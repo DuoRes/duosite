@@ -26,7 +26,7 @@ export function generateSEOMetadata({
   const siteTitle = "Mingduo Zhao | Economics Ph.D. Candidate | UC Berkeley";
   const siteDescription =
     "PhD Candidate in Economics at UC Berkeley specializing in marketing, digital platforms, and technological transformation research.";
-  const baseUrl = "https://mingduo.berkeley.edu";
+  const baseUrl = "https://mingduozhao.com";
 
   const pageTitle = title
     ? `${title} | Mingduo Zhao - UC Berkeley Economics`
@@ -120,7 +120,7 @@ export function ResearchPaperStructuredData({
     isPartOf: {
       "@type": "Website",
       name: "Mingduo Zhao - Academic Website",
-      url: "https://mingduo.berkeley.edu",
+      url: "https://mingduozhao.com",
     },
   };
 
