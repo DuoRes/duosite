@@ -28,6 +28,8 @@ jobs:
           set -euo pipefail
           node --check collector.mjs
           node --check dashboard.mjs
+          node --check ui.mjs
+          node --test tests/dashboard.test.mjs
           if [ -z "$D1_DATABASE_ID" ]; then
             npx --yes wrangler@4 d1 list --json > /tmp/d1-list.json
             D1_DATABASE_ID=$(node -e 'const x=require("/tmp/d1-list.json");console.log(x.find(d=>d.name==="duosite-analytics")?.uuid||"")')
@@ -59,6 +61,9 @@ jobs:
           [[ "$code" = 401 || "$code" = 200 ]]
           private_code=$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$dashboard/api/ips")
           [[ "$private_code" = 401 || "$private_code" = 403 ]]
+          if [ "$code" = 200 ]; then
+            curl --retry 3 --retry-all-errors --fail --silent --show-error "$dashboard/api/overview" | jq -e '.Overview[0].sessions >= 0 and (.["Individual papers"] | length) == 8'
+          fi
           {
             echo "## Production analytics"
             echo "- Collector: $collector"
