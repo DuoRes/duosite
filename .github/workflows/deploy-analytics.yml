@@ -38,7 +38,7 @@ jobs:
           fi
           test -n "$D1_DATABASE_ID"
           export D1_DATABASE_ID
-          node --input-type=module -e 'import fs from "node:fs";for(const [name,main] of [["duosite-collector","collector.mjs"],["duosite-analytics","dashboard.mjs"]]){const c={name,main,compatibility_date:"2026-01-01",workers_dev:true,d1_databases:[{binding:"DB",database_name:"duosite-analytics",database_id:process.env.D1_DATABASE_ID}]};if(main==="collector.mjs")c.triggers={crons:["0 * * * *"]};fs.writeFileSync(main+".generated.json",JSON.stringify(c));}'
+          node --input-type=module -e 'import fs from "node:fs";for(const [name,main] of [["duosite-collector","collector.mjs"],["duosite-analytics","dashboard.mjs"]]){const c={name,main,compatibility_date:"2026-01-01",workers_dev:true,d1_databases:[{binding:"DB",database_name:"duosite-analytics",database_id:process.env.D1_DATABASE_ID}]};if(main==="collector.mjs")c.triggers={crons:[]};fs.writeFileSync(main+".generated.json",JSON.stringify(c));}'
           npx wrangler d1 execute duosite-analytics --remote --file schema.sql --config collector.mjs.generated.json
           npx wrangler deploy --config collector.mjs.generated.json
           npx wrangler deploy --config dashboard.mjs.generated.json
