@@ -1,0 +1,44 @@
+name: Deploy analytics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['analytics/**', '.github/workflows/deploy-analytics.yml']
+permissions:
+  contents: read
+concurrency:
+  group: analytics-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare D1 and worker configuration
+        working-directory: analytics
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false wrangler@4
+          if [ -z "$D1_DATABASE_ID" ]; then
+            npx wrangler d1 list --json > /tmp/d1-list.json
+            D1_DATABASE_ID=$(node -e 'const x=require("/tmp/d1-list.json");console.log(x.find(d=>d.name==="duosite-analytics")?.uuid||"")')
+          fi
+          if [ -z "$D1_DATABASE_ID" ]; then
+            npx wrangler d1 create duosite-analytics
+            npx wrangler d1 list --json > /tmp/d1-list.json
+            D1_DATABASE_ID=$(node -e 'const x=require("/tmp/d1-list.json");console.log(x.find(d=>d.name==="duosite-analytics")?.uuid||"")')
+          fi
+          test -n "$D1_DATABASE_ID"
+          export D1_DATABASE_ID
+          node --input-type=module -e 'import fs from "node:fs";for(const [name,main] of [["duosite-collector","collector.mjs"],["duosite-analytics","dashboard.mjs"]]){const c={name,main,compatibility_date:"2026-01-01",workers_dev:true,d1_databases:[{binding:"DB",database_name:"duosite-analytics",database_id:process.env.D1_DATABASE_ID}]};if(main==="collector.mjs")c.triggers={crons:["0 * * * *"]};fs.writeFileSync(main+".generated.json",JSON.stringify(c));}'
+          npx wrangler d1 execute duosite-analytics --remote --file schema.sql --config collector.mjs.generated.json
+          npx wrangler deploy --config collector.mjs.generated.json
+          npx wrangler deploy --config dashboard.mjs.generated.json
