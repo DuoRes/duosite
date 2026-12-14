@@ -14,3 +14,5 @@ This is an MVP: no session replay, no complete crawler logs, no cross-device ide
 
 ## IP and crawler coverage
 Raw public IPv4/IPv6 is captured only from consenting browser requests via CF-Connecting-IP (or CF-Connecting-IPv6), separately per session/address. Approximate 30-day IP retention; event retention is approximately 365 days. No IP-based identity inference. New visitor means first observed consenting browser ID, not a person. All dates use UTC. Main-site crawler request counts are unavailable with direct GitHub Pages hosting; do not treat missing logs as zero. The dashboard can import daily crawler counts from an independently obtained verified HTTP log or Cloudflare AI Crawl Control export, normalized as documented in Help. No domain/DNS proxy changes are made.
+
+Sessions use sessionStorage and expire after 30 minutes without input. Referrer hostname takes priority over an allowlisted utm_source fallback. Paper reports distinguish unavailable links from zero clicks. Existing v1 consent does not authorize IP collection; v2 consent is required by the collector.

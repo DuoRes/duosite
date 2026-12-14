@@ -6,11 +6,14 @@ const sections = "#home,#about,#job-market-paper,#working-papers,#publish-papers
 export default function AnalyticsTracker() {
   const [consent,setConsent] = useState<string>("");
   useEffect(()=>{try{setConsent(localStorage.getItem(key)||"");}catch{}},[]);
-  function choose(v:string){try{localStorage.setItem(key,v);if(v!=="yes")localStorage.removeItem("duosite-visitor");}catch{}setConsent(v);}
+  function choose(v:string){try{localStorage.setItem(key,v);if(v!=="yes"){localStorage.removeItem("duosite-visitor");sessionStorage.removeItem("duosite-session-v2");}}catch{}setConsent(v);}
   useEffect(()=>{
     if(consent!=="yes"||!endpoint||(navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl===true) return;
     let visitor=crypto.randomUUID();try{visitor=localStorage.getItem("duosite-visitor")||visitor;localStorage.setItem("duosite-visitor",visitor);}catch{}
     let session=crypto.randomUUID(), last=Date.now(), tick=performance.now(), lastInput=tick, stopped=false;
+    try{const s=JSON.parse(sessionStorage.getItem("duosite-session-v2")||"null");if(s&&typeof s.id==="string"&&typeof s.last==="number"&&last-s.last<1800000&&last>=s.last)session=s.id;}catch{}
+    function saveSession(){try{sessionStorage.setItem("duosite-session-v2",JSON.stringify({id:session,last}));}catch{}}
+    saveSession();
     let queue: Record<string,unknown>[]=[]; const pending=new Map<string,{type:string,target:string,ms:number,active_ms:number}>(); const seen=new Set<string>(), depths=new Set<number>();
     let config={click:true,section:true,paper:true,scroll:true,mouse:false,heartbeat:true};
     const base=endpoint.replace(/\/$/,"");
@@ -20,12 +23,13 @@ export default function AnalyticsTracker() {
       if(queue.length>=40)void flush();
     };
     let busy=false;
-    async function flush(final=false){if(!queue.length||busy)return; const batch=queue.splice(0,40),body=JSON.stringify({events:batch});
+    async function flush(final=false){if(!queue.length||busy)return; const batch=queue.splice(0,40),body=JSON.stringify({consent_version:2,events:batch});
       if(final&&navigator.sendBeacon&&navigator.sendBeacon(base+"/collect",new Blob([body],{type:"text/plain"})))return;
       busy=true;try{const r=await fetch(base+"/collect",{method:"POST",body,headers:{"Content-Type":"text/plain"},keepalive:body.length<55000,credentials:"omit"});if(!r.ok&&r.status>=500)throw Error();}catch{if(!stopped)queue=[...batch,...queue].slice(-200);}finally{busy=false;}
     }
     function ref(){try{return new URL(document.referrer).hostname.toLowerCase();}catch{return "";}}
-    function view(){emit("page_view","", {referrer:ref(),language:navigator.language,device:innerWidth<768?"mobile":"desktop",width:innerWidth,height:innerHeight});}
+    function sourceHint(){const s=new URLSearchParams(location.search).get("utm_source")?.toLowerCase()||"";const map:Record<string,string>={"chatgpt":"chatgpt.com","chatgpt.com":"chatgpt.com","perplexity":"perplexity.ai","perplexity.ai":"perplexity.ai","claude":"claude.ai","claude.ai":"claude.ai","gemini":"gemini.google.com","gemini.google.com":"gemini.google.com","google":"google.com","google_scholar":"scholar.google.com","scholar.google.com":"scholar.google.com","copilot":"copilot.microsoft.com"};return Object.prototype.hasOwnProperty.call(map,s)?map[s]:"";}
+    function view(){emit("page_view","", {referrer:ref(),source_hint:sourceHint(),language:navigator.language,device:innerWidth<768?"mobile":"desktop",width:innerWidth,height:innerHeight});}
     view();
     fetch(base+"/config",{credentials:"omit"}).then(r=>r.ok?r.json():null).then(c=>{if(c)config={...config,...c};}).catch(()=>{});
     function click(e:MouseEvent){input();if(!config.click)return;const el=(e.target as Element)?.closest?.("a,button,[data-track]");if(!el||el.closest("[data-privacy-control]"))return;
@@ -33,7 +37,7 @@ export default function AnalyticsTracker() {
       let type=explicit||"click",host="";if(a){try{const u=new URL(a.href);host=u.hostname;if(u.protocol==="mailto:")type="email_click";else if(a.href.includes("1pH_bCencAsriJI9ztSAAFlsbuOqLZVuj")||u.pathname==="/CV.pdf")type="cv_click";else if(paper&&(host==="arxiv.org"||host==="drive.google.com"||host==="doi.org"))type="paper_click";else if(host.includes("linkedin.com"))type="linkedin_click";else if(host!==location.hostname)type="outbound_click";}catch{}}
       emit(type,target,{host,x:Math.round(e.clientX/Math.max(innerWidth,1)*1000),y:Math.round(e.clientY/Math.max(innerHeight,1)*1000)});
     }
-    function input(){const now=Date.now();if(now-last>1800000){drain();session=crypto.randomUUID();seen.clear();depths.clear();view();}last=now;lastInput=performance.now();}
+    function input(){const now=Date.now();if(now-last>1800000){drain();session=crypto.randomUUID();seen.clear();depths.clear();emit("session_start","",{referrer:ref(),source_hint:sourceHint()});}last=now;saveSession();lastInput=performance.now();}
     function scroll(){input();if(!config.scroll)return;const max=document.documentElement.scrollHeight-innerHeight;if(max<=0)return;const pct=scrollY/max*100;for(const d of [25,50,75,100])if(pct>=d-0.5&&!depths.has(d)){depths.add(d);emit("scroll_depth",String(d));}}
     let lastMouse=0;function mouse(e:MouseEvent){input();if(!config.mouse||performance.now()-lastMouse<1000)return;lastMouse=performance.now();emit("mouse_sample","",{x:Math.round(e.clientX/Math.max(innerWidth,1)*1000),y:Math.round(e.clientY/Math.max(innerHeight,1)*1000)});}
     function accumulate(type:string,target:string,ms:number,active:boolean){const k=type+":"+target;const p=pending.get(k)||{type,target,ms:0,active_ms:0};p.ms+=ms;if(active)p.active_ms+=ms;pending.set(k,p);}
