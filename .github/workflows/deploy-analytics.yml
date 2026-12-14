@@ -56,12 +56,14 @@ jobs:
           curl --retry 3 --retry-all-errors --fail --silent --show-error "$collector/health" | jq -e '.ok==true'
           curl --retry 3 --retry-all-errors --fail --silent --show-error -H "Origin: https://mingduozhao.com" "$collector/config" | jq -e '.click != null'
           code=$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$dashboard/")
-          test "$code" = 401
+          [[ "$code" = 401 || "$code" = 200 ]]
+          private_code=$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$dashboard/api/ips")
+          [[ "$private_code" = 401 || "$private_code" = 403 ]]
           {
             echo "## Production analytics"
             echo "- Collector: $collector"
             echo "- Dashboard: $dashboard"
             echo "- Database: duosite-analytics"
-            echo "- Unauthenticated dashboard access correctly denied (401)."
+            echo "- Private API access correctly denied without credentials (401 or 403). Public summary is available if no password is configured."
             echo "- ADMIN_PASSWORD can be configured later in Cloudflare Worker secrets."
           } >> "$GITHUB_STEP_SUMMARY"
