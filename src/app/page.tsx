@@ -1453,7 +1453,7 @@ the most qualified candidates.
                   >
                     @nociza
                   </a>
-                  . All rights reserved.
+                  . All rights reserved.{" "}<a href="/privacy/" className="text-gray-500 hover:text-gray-700 underline" data-privacy-control>Privacy</a>
                 </p>
               </div>
             </div>
